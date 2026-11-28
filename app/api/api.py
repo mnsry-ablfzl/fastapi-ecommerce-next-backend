@@ -1,0 +1,17 @@
+from fastapi import APIRouter
+
+
+api_router = APIRouter(
+    prefix="/api"
+)
+
+
+@api_router.get("/health")
+async def health_check():
+    return {
+            "message": "API is working..."
+            }
+
+@api_router.get("/hello")
+async def say_hello():
+    return "hello"
