@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     #Database Configurations
     DATABASE_URL: str
 
+    # JWT SECURITY KEY
+    SECRET_JWT_KEY: str
+
     #Load Environments
     model_config = SettingsConfigDict(
         env_file=".env",
