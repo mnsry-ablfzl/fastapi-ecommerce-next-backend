@@ -12,6 +12,15 @@ class Settings(BaseSettings):
     # JWT SECURITY KEY
     SECRET_JWT_KEY: str
 
+    #SMTP EMAIL VARIABLES
+    MAIL_USER: str
+    MAIL_PASS: str
+    MAIL_HOST: str
+    MAIL_PORT: str
+    MAIL_FROM: str
+
+    DELIVERY_PERSON_EMAIL: str
+
     #Load Environments
     model_config = SettingsConfigDict(
         env_file=".env",
