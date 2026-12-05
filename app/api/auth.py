@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
 from app.schemas.response import ApiResponse
-from app.schemas.user import TokenData, UserCreate, UserLogin, UserRead, ForgotPasswordRequest
+from app.schemas.user import ResetPasswordRequest, TokenData, UserCreate, UserLogin, UserRead, ForgotPasswordRequest
 from app.db.session import get_db
-from app.services.user import register_new_user, login_user, process_forgot_password
+from app.services.user import register_new_user, login_user, process_forgot_password, process_reset_password
 
 router = APIRouter(
     prefix="/auth",
@@ -35,7 +35,7 @@ async def login(
     )
 
 
-@router.post("/reset-password", status_code=status.HTTP_200_OK)
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
 async def forgot_password(
     request: ForgotPasswordRequest, db: Session = Depends(get_db)
 ) -> ApiResponse[None]:
@@ -43,4 +43,15 @@ async def forgot_password(
     return ApiResponse[None](
         status=status.HTTP_200_OK,
         message="Reset Password Link Sent Successfully!",
+    )
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def forgot_password(
+    request: ResetPasswordRequest, db: Session = Depends(get_db)
+) -> ApiResponse[None]:
+    await process_reset_password(db, request)
+    return ApiResponse[None](
+        status=status.HTTP_200_OK,
+        message="Password Reset Successfully!",
     )

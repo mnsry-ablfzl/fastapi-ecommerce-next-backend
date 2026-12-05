@@ -1,6 +1,6 @@
+from datetime import datetime, timezone
 import secrets
 import string
-from unittest import result
 from argon2 import hash_password
 from fastapi import status
 from pwdlib import PasswordHash
@@ -11,7 +11,7 @@ from app.core.exceptions import ApiException
 from app.core.security import create_access_token
 from app.models.reset_code import ResetCode
 from app.models.user import User
-from app.schemas.user import TokenData, UserCreate, UserLogin
+from app.schemas.user import ResetPasswordRequest, TokenData, UserCreate, UserLogin
 from app.services.email import send_reset_password_email, send_welcome_email
 
 
@@ -87,4 +87,31 @@ async def process_forgot_password(db: Session, email: str):
     reset_url = f"{settings.RESET_PASSWORD_URL}{code}"
     await send_reset_password_email(email, user.name, code, reset_url)
 
+    return True
+
+async def process_reset_password(db: Session, reset_data: ResetPasswordRequest):
+    statement = select(ResetCode).where(ResetCode.code == reset_data.code)
+    reset_entry = (await db.exec(statement)).first()
+
+    if not reset_entry:
+        raise ApiException("Invalid reset code", status.HTTP_400_BAD_REQUEST)
+
+    if datetime.now(timezone.utc) > reset_entry.expires_at:
+        raise ApiException("Reset code has expired", status.HTTP_400_BAD_REQUEST)
+
+    user_stmt = select(User).where(User.email == reset_entry.email)
+    user = (await db.exec(user_stmt)).first()
+
+    if not user:
+        raise ApiException("User no longer exists", status.HTTP_404_NOT_FOUND)
+
+    user.hashed_password = password_hasher.hash(reset_data.password)
+    db.add(user)
+
+    cleanup_stmt = select(ResetCode).where(ResetCode.email == reset_entry.email)
+    codes_to_delete = (await db.exec(cleanup_stmt)).all()
+    for c in codes_to_delete:
+        await db.delete(c)
+
+    await db.commit()
     return True
