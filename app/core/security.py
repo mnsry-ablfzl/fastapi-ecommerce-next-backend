@@ -14,7 +14,7 @@ if not SECRET_JWT_KEY:
     raise ApiException("secret key not found in .env")
 
 
-def create_access_key(data: dict):
+def create_access_token(data: dict):
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
     to_encode.update({"exp": expire})

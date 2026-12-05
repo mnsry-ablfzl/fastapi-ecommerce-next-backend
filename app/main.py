@@ -42,7 +42,7 @@ app.add_middleware(
 
 app.add_exception_handler(ApiException, api_exception_handler)
 
-@app.exception_handler(stripe.error.StripError, api_exception_handler)
+@app.exception_handler(stripe.error.StripeError)
 async def stripe_exception_handler(_request: Request, exc: stripe.error.StripeError):
     return JSONResponse(
         status_code=400,

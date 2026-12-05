@@ -6,8 +6,9 @@ from sqlmodel import Session, select
 
 
 from app.core.exceptions import ApiException
+from app.core.security import create_access_token
 from app.models.user import User
-from app.schemas.user import UserCreate
+from app.schemas.user import TokenData, UserCreate, UserLogin
 from app.services.email import send_welcome_email
 
 
@@ -38,3 +39,19 @@ async def register_new_user(db: Session, user_data: UserCreate):
     await send_welcome_email(db_user.email, db_user.name)
 
     return db_user
+
+
+async def login_user(db: Session, login_data: UserLogin):
+    statement = select(User).where(User.email == login_data.email)
+    result = await db.exec(statement)
+    user = result.first()
+
+    if not user or not password_hasher.verify(login_data.password, user.hashed_password):
+        raise ApiException(
+            message="Invalid email or password",
+            status_code=status.HTTP_401_UNAUTHORIZED
+        )
+
+    token = create_access_token(data={"sub": str(user.id), "role": user.role})
+
+    return TokenData(token=token, user=user)

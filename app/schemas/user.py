@@ -17,7 +17,7 @@ class UserRead(BaseModel):
     email: str
     name: str
     role: UserRole
-    acive: bool
+    active: bool
     profile_picture: Optional[str] = None
     address: Optional[str] = None
 

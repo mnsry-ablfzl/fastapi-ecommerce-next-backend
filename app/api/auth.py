@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
 from app.schemas.response import ApiResponse
-from app.schemas.user import UserCreate, UserRead
+from app.schemas.user import TokenData, UserCreate, UserLogin, UserRead
 from app.db.session import get_db
-from app.services.user import register_new_user
+from app.services.user import register_new_user, login_user
 
 
 router = APIRouter(
@@ -21,4 +21,16 @@ async def register(
         status=status.HTTP_201_CREATED,
         message="User Registered Successfully!",
         data=user
+    )
+
+
+@router.post("/login", status_code=status.HTTP_200_OK)
+async def login(
+    login_data: UserLogin, db: Session = Depends(get_db)
+) -> ApiResponse[TokenData]:
+    token_info = await login_user(db, login_data)
+    return ApiResponse[TokenData](
+        status=status.HTTP_200_OK,
+        message="User Loged in Successfully!",
+        data=token_info
     )
