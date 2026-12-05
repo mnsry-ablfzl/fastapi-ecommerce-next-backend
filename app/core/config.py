@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     DELIVERY_PERSON_EMAIL: str
 
+    #PASSWORD CHANGE
+    RESET_PASSWORD_URL: str
+
     #Load Environments
     model_config = SettingsConfigDict(
         env_file=".env",

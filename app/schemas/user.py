@@ -51,7 +51,7 @@ class PasswordUpdate(BaseModel):
         from_attributes=True
     )
 
-class ForgetPasswordRequest(BaseModel):
+class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 class ResetPasswordRequest(BaseModel):

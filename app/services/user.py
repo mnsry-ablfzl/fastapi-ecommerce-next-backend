@@ -1,15 +1,18 @@
+import secrets
+import string
 from unittest import result
 from argon2 import hash_password
 from fastapi import status
 from pwdlib import PasswordHash
 from sqlmodel import Session, select
 
-
+from app.core.config import settings
 from app.core.exceptions import ApiException
 from app.core.security import create_access_token
+from app.models.reset_code import ResetCode
 from app.models.user import User
 from app.schemas.user import TokenData, UserCreate, UserLogin
-from app.services.email import send_welcome_email
+from app.services.email import send_reset_password_email, send_welcome_email
 
 
 password_hasher = PasswordHash.recommended()
@@ -49,9 +52,39 @@ async def login_user(db: Session, login_data: UserLogin):
     if not user or not password_hasher.verify(login_data.password, user.hashed_password):
         raise ApiException(
             message="Invalid email or password",
-            status_code=status.HTTP_401_UNAUTHORIZED
+            status_code=status.HTTP_400_BAD_REQUEST
         )
 
     token = create_access_token(data={"sub": str(user.id), "role": user.role})
 
     return TokenData(token=token, user=user)
+
+
+async def process_forgot_password(db: Session, email: str):
+    statement = select(User).where(User.email == email)
+    result = await db.exec(statement)
+    user = result.first()
+
+    if not user:
+        raise ApiException("User with thie email not found", status.HTTP_404_NOT_FOUND)
+
+    unique_code = False
+    code = ""
+
+    while not unique_code:
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+
+        code_statement = select(ResetCode).where(ResetCode.code == code)
+        existing_code = (await db.exec(code_statement)).first()
+
+        if not existing_code:
+            unique_code = True
+
+    reset_entry = ResetCode(email=email, code=code)
+    db.add(reset_entry)
+    await db.commit()
+
+    reset_url = f"{settings.RESET_PASSWORD_URL}{code}"
+    await send_reset_password_email(email, user.name, code, reset_url)
+
+    return True

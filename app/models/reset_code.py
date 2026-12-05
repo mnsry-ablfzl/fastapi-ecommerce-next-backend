@@ -14,8 +14,8 @@ class ResetCode(SQLModel, table=True):
 
     # Valid for 5 hours as per our requirement
     expires_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)+ timedelta(hours=5)
+        default_factory=lambda: datetime.now(timezone.utc)+ timedelta(hours=5)
     )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+        default_factory=lambda: datetime.now(timezone.utc)
     )
