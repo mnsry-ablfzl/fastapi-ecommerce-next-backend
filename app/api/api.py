@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-
+from .auth import router as auth_router
 
 api_router = APIRouter(
     prefix="/api"
@@ -15,3 +15,6 @@ async def health_check():
 @api_router.get("/hello")
 async def say_hello():
     return "hello"
+
+
+api_router.include_router(auth_router)
