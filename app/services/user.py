@@ -4,14 +4,14 @@ import string
 from argon2 import hash_password
 from fastapi import status
 from pwdlib import PasswordHash
-from sqlmodel import Session, select
+from sqlmodel import Session, desc, select
 
 from app.core.config import settings
 from app.core.exceptions import ApiException
 from app.core.security import create_access_token
 from app.models.reset_code import ResetCode
 from app.models.user import User
-from app.schemas.user import ResetPasswordRequest, TokenData, UserCreate, UserLogin
+from app.schemas.user import PasswordUpdate, ResetPasswordRequest, TokenData, UserCreate, UserLogin, UserUpdate
 from app.services.email import send_reset_password_email, send_welcome_email
 
 
@@ -113,5 +113,41 @@ async def process_reset_password(db: Session, reset_data: ResetPasswordRequest):
     for c in codes_to_delete:
         await db.delete(c)
 
+    await db.commit()
+    return True
+
+async def get_all_users_latest(
+        db: Session
+):
+    statement = select(User).order_by(desc(User.id))
+    result = await db.exec(statement)
+    return result.all()
+
+async def update_user_profile(
+        db: Session,
+        user: User,
+        update_data: UserUpdate
+):
+    if update_data.name:
+        user.name = update_data.name
+
+    if update_data.address:
+        user.address = update_data.address
+
+    db.add(user)
+    await db.commit()
+    await db.refresh()
+    return user
+
+async def change_user_password(
+        db: Session,
+        user: User,
+        password_data: PasswordUpdate
+):
+    if not password_hasher.verify(password_data.old_password, user.hashed_password):
+        raise ApiException("Old password is incorrect", status.HTTP_400_BAD_REQUEST)
+
+    user.hashed_password = password_hasher.hash(password_data.new_password)
+    db.add(user)
     await db.commit()
     return True
