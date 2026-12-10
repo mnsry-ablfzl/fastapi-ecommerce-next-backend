@@ -15,9 +15,14 @@ async def get_current_user(
         token: HTTPAuthorizationCredentials = Depends(http_bearer)
 ) -> User:
     payload = decode_access_token(token.credentials)
-    user_id: str = payload.get("sub")
+    sub = payload.get("sub")
 
-    if not user_id:
+    if not sub:
+        raise ApiException("Could not validate credentials", status.HTTP_401_UNAUTHORIZED)
+
+    try:
+        user_id = int(sub)
+    except (TypeError, ValueError):
         raise ApiException("Could not validate credentials", status.HTTP_401_UNAUTHORIZED)
 
     statement = select(User).where(User.id == user_id)

@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
+from pathlib import Path
 import secrets
 import string
 from argon2 import hash_password
-from fastapi import status
+from fastapi import UploadFile, status
 from pwdlib import PasswordHash
 from sqlmodel import Session, desc, select
 
@@ -13,6 +14,7 @@ from app.models.reset_code import ResetCode
 from app.models.user import User
 from app.schemas.user import PasswordUpdate, ResetPasswordRequest, TokenData, UserCreate, UserLogin, UserUpdate
 from app.services.email import send_reset_password_email, send_welcome_email
+from app.services.upload import upload_file, upload_to_s3
 
 
 password_hasher = PasswordHash.recommended()
@@ -151,3 +153,21 @@ async def change_user_password(
     db.add(user)
     await db.commit()
     return True
+
+
+async def upload_profile_pix(
+        db: Session,
+        user: User,
+        file: UploadFile
+):
+    UPLOAD_DIR = "uploads/profiles/"
+    image_path = await upload_file(file, UPLOAD_DIR)
+    # image_path = await upload_to_s3(file, UPLOAD_DIR)
+
+    user.profile_picture = image_path
+
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+
+    return image_path

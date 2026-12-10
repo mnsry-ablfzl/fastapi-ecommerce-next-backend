@@ -1,6 +1,6 @@
 from typing import List
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlmodel import Session
 
 from app.api.dependencies import get_current_admin, get_current_user
@@ -8,7 +8,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.response import ApiResponse
 from app.schemas.user import PasswordUpdate, UserRead, UserUpdate
-from app.services.user import change_user_password, get_all_users_latest, update_user_profile
+from app.services.user import change_user_password, get_all_users_latest, update_user_profile, upload_profile_pix
 
 
 router = APIRouter(
@@ -64,3 +64,17 @@ async def update_my_profile(
         status=status.HTTP_200_OK,
         message="Password updated successfully",
     ) 
+
+@router.post("/upload-avatar", status_code=status.HTTP_200_OK)
+async def upload_profile_avatar(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+) -> ApiResponse[str]:
+    file_path = await upload_profile_pix(db, current_user, file)
+
+    return ApiResponse[str](
+        status=status.HTTP_200_OK,
+        message="Profile Picture Uploaded Successfully",
+        data=file_path
+    )

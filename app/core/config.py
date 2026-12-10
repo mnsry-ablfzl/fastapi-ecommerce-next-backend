@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     #PASSWORD CHANGE
     RESET_PASSWORD_URL: str
 
+    # AWS VARIABLES
+    AWS_ACCESS_KEY:str
+    AWS_SECRET_KEY:str
+    AWS_BUCKET_NAME:str
+
     #Load Environments
     model_config = SettingsConfigDict(
         env_file=".env",
