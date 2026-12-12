@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from .auth import router as auth_router
 from .user import router as users_router
+from .category import router as category_router
 
 api_router = APIRouter(
     prefix="/api"
@@ -20,3 +21,4 @@ async def say_hello():
 
 api_router.include_router(auth_router)
 api_router.include_router(users_router)
+api_router.include_router(category_router)
