@@ -6,6 +6,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.core.config import settings
 from app.core.exceptions import ApiException
+from app.models.order import Order
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 jinja_env = Environment(
@@ -79,3 +80,109 @@ async def send_welcome_email(email: str, name: str):
         print("Welcome email sent successfully!")
     except Exception as e:
         print(f"Error sending welcome email: {e}")
+
+async def send_order_status_update_email(
+        email: str,
+        name: str,
+        order: Order
+):
+    try:
+        template = jinja_env.get_template("order-status.html")
+
+        html_content = template.render(
+            name=name,
+            order_id=order.id,
+            status=order.status.value.upper(),
+            address=order.total_price,
+            items=order.items
+        )
+
+        message = EmailMessage()
+        message["Subject"] = f"Update: Order #{order.id} is now {order.status.value}"
+        message["From"] = settings.MAIL_FROM
+        message["TO"] = email
+        message.add_alternative(html_content, subtype="html")
+
+        await aiosmtplib.send(
+            message,
+            hostname=settings.MAIL_HOST,
+            port=int(settings.MAIL_PORT),
+            username=settings.MAIL_USER,
+            password=settings.MAIL_PASS,
+            start_tls=True
+        )
+
+        print("ORDER status updated send successfully!")
+
+    except Exception as e:
+        print(f"❌ Email Error: {e}")
+
+
+async def send_order_confirmation_email(
+        email: str,
+        name: str,
+        order: Order
+):
+    template = jinja_env.get_template("order_confirmation.html")
+    html_content = template.render(
+        name=name,
+        order_id=order.id,
+        total=order.total_price,
+        address=order.shipping_address,
+    )
+
+    message = EmailMessage()
+    message["Subject"] = f"Confirmation: Order #{order.id}"
+    message["From"] = settings.MAIL_FROM
+    message["To"] = email
+    message.add_alternative(html_content, subtype="html")
+
+    try:
+        await aiosmtplib.send(
+            message,
+            hostname=settings.MAIL_HOST,
+            port=int(settings.MAIL_PORT),
+            username=settings.MAIL_USER,
+            password=settings.MAIL_PASS,
+            start_tls=True,
+        )
+        print(f"✅ Order Confirmation email sent to {email}")
+    except Exception as e:
+        print(f"❌ SMTP Error for sending Order Confirmation email: {e}")
+
+
+async def notify_delivery_team_of_order(
+        order:Order,
+        customer_name:str
+):
+    try:
+        template = jinja_env.get_template("delivery_person_order_notification.html")
+
+        html_content = template.render(
+            customer_name=customer_name,
+            order_id=order.id,
+            order_status=order.status,
+            payment_status=order.payment.status if order.payment else "Unknown",
+            total=order.total_price,
+            address=order.shipping_address,
+            items=order.items,  # This allows the admin to see the product list
+            order_date=order.created_at.strftime("%Y-%m-%d %H:%M"),
+        )
+
+        message = EmailMessage()
+        message["Subject"] = f"🚨 New Order Received: #{order.id}"
+        message["From"] = settings.MAIL_FROM
+        message["To"] = settings.DELIVERY_PERSON_EMAIL  # Ensure this is in your delibery email
+        message.add_alternative(html_content, subtype="html")
+
+        await aiosmtplib.send(
+            message,
+            hostname=settings.MAIL_HOST,
+            port=int(settings.MAIL_PORT),
+            username=settings.MAIL_USER,
+            password=settings.MAIL_PASS,
+            start_tls=True,
+        )
+        print(f"✅ Delivery team notified of Order #{order.id}")
+    except Exception as e:
+        print(f"❌ Delivery Email Error to notify Delivery Man: {e}")
