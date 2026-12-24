@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.order import OrderStatusUpdate
 from app.services.cart import get_user_cart
 from app.services.email import notify_delivery_team_of_order, send_order_confirmation_email, send_order_status_update_email
+from app.services.payment import create_stripe_checkout_session
 
 
 async def process_checkout(
@@ -61,7 +62,7 @@ async def process_checkout(
     await db.commit()
     await db.refresh(new_order)
 
-    # checkout_url, session_id = await create_stripe_checkout_session(db, new_order.id)
+    checkout_url, session_id = await create_stripe_checkout_session(db, new_order.id)
     
     #SEND OTDER CONFIRMATION EMAIL OUT 
     await send_order_confirmation_email(user.email, user.name, new_order)
@@ -70,8 +71,8 @@ async def process_checkout(
 
     return {
         "order": new_order,
-        # "checkout_url": checkout_url,
-        # "session_id": session_id
+        "checkout_url": checkout_url,
+        "session_id": session_id
     }
 
 async def get_orders_of_user(

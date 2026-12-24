@@ -28,16 +28,16 @@ async def checkout(
     result = await process_checkout(db, current_user)
 
     order = result["order"]
-    # checkout_url = result["checkout_url"]
-    # session_id = result["session_id"]
+    checkout_url = result["checkout_url"]
+    session_id = result["session_id"]
 
     return ApiResponse[dict[str, Any]](
         status=status.HTTP_201_CREATED,
         message="Order placed.  Redirecting to payment...",
         data={
             "id": order.id,
-            # "checkoutUrl": checkout_url,
-            # "session_id": session_id,
+            "checkoutUrl": checkout_url,
+            "session_id": session_id,
             "total_price": order.total_price
         }
     )

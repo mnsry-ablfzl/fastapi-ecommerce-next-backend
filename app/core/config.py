@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     AWS_SECRET_KEY:str
     AWS_BUCKET_NAME:str
 
+    # STRIPE
+    STRIPE_SECRET_KEY:str
+
+    PAYMENT_CONFIRMATION_URL:str
+    PAYMENT_CANCEL_URL:str
+
     #Load Environments
     model_config = SettingsConfigDict(
         env_file=".env",

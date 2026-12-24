@@ -186,3 +186,52 @@ async def notify_delivery_team_of_order(
         print(f"✅ Delivery team notified of Order #{order.id}")
     except Exception as e:
         print(f"❌ Delivery Email Error to notify Delivery Man: {e}")
+
+
+async def send_payment_notification(
+    email: str,
+    name: str,
+    order_id: int,
+    status: str,
+    amount: str = None,
+    error: str = None,  
+):
+    template_name = (
+        "payment-success.html" if status == "success" else "payment-failed.html"
+    )
+    subject = (
+        f"Payment Successful - Order #{order_id}"
+        if status == "success"
+        else f"Payment Failed - Order #{order_id}"
+    )
+
+
+    try:
+        template = jinja_env.get_template(template_name)
+        html_content = template.render(
+            name=name,
+            order_id=order_id,
+            amount=amount,
+            currency="USD",
+            error_message=error,
+        )
+
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = settings.MAIL_FROM
+        message["To"] = email
+        message.add_alternative(html_content, subtype="html")
+
+        await aiosmtplib.send(
+            message,
+            hostname=settings.MAIL_HOST,
+            port=int(settings.MAIL_PORT),
+            username=settings.MAIL_USER,
+            password=settings.MAIL_PASS,
+            start_tls=True,
+        )
+        print("success sending payment email out")
+        
+    except Exception as e:
+        print(f"❌ Email error: {e}")
+    
