@@ -4,7 +4,8 @@ from .user import router as users_router
 from .category import router as category_router
 from .product import router as product_router
 from .cart import router as cart_router
-
+from .review import router as review_router
+from .report import router as report_router
 
 
 api_router = APIRouter(
@@ -28,3 +29,5 @@ api_router.include_router(users_router)
 api_router.include_router(category_router)
 api_router.include_router(product_router)
 api_router.include_router(cart_router)
+api_router.include_router(review_router)
+api_router.include_router(report_router)
